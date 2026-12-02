@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f2ec">
+  <link rel="icon" href="data:,">
   <title>好禮轉一圈｜禮物抽取</title>
   <style>
     :root {
@@ -294,6 +295,8 @@
       renderGifts();
       renderWheel();
       drawButton.disabled = spinning || !participants.length;
+      document.querySelectorAll('#participant-form input, #participant-form button, #gift-form input, #gift-form button, #participant-list button, #gift-list button, #gift-select')
+        .forEach(control => { control.disabled = spinning; });
       document.querySelector('#wheel-caption').textContent = participants.length
         ? '準備好就按下抽取，看看幸運落在誰身上'
         : '新增參加者後，就可以開始抽取';
@@ -334,7 +337,7 @@
     function draw() {
       if (spinning || !participants.length) return;
       spinning = true;
-      drawButton.disabled = true;
+      update();
       const selectedIndex = Math.floor(Math.random() * participants.length);
       const winner = participants[selectedIndex];
       const giftSelect = document.querySelector('#gift-select');
