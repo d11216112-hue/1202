@@ -182,9 +182,11 @@
     const wheel = document.querySelector('#wheel');
     const context = wheel.getContext('2d');
     const drawButton = document.querySelector('#draw-button');
+    const giftSelect = document.querySelector('#gift-select');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let rotation = 0;
     let spinning = false;
+    let selectedGift = '';
 
     function renderWheel() {
       const bounds = wheel.getBoundingClientRect();
@@ -259,7 +261,7 @@
 
     function renderGifts() {
       const list = document.querySelector('#gift-list');
-      const select = document.querySelector('#gift-select');
+      const select = giftSelect;
       list.replaceChildren();
       select.replaceChildren();
       const randomOption = document.createElement('option');
@@ -277,6 +279,7 @@
         remove.setAttribute('aria-label', `移除禮物 ${gift}`);
         remove.textContent = '×';
         remove.addEventListener('click', () => {
+          if (selectedGift === gift) selectedGift = '';
           gifts.splice(index, 1);
           update();
         });
@@ -287,6 +290,9 @@
         option.textContent = gift;
         select.append(option);
       });
+      const selectedIndex = gifts.indexOf(selectedGift);
+      select.value = selectedIndex < 0 ? '' : String(selectedIndex);
+      if (selectedIndex < 0) selectedGift = '';
       document.querySelector('#gift-empty').hidden = gifts.length > 0;
     }
 
@@ -372,6 +378,9 @@
 
     addFromForm('#participant-form', '#participant-input', participants);
     addFromForm('#gift-form', '#gift-input', gifts);
+    giftSelect.addEventListener('change', () => {
+      selectedGift = giftSelect.value === '' ? '' : gifts[Number(giftSelect.value)];
+    });
     drawButton.addEventListener('click', draw);
     window.addEventListener('resize', renderWheel);
     update();
