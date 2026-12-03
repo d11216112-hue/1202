@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f2ec">
+  <link rel="icon" href="data:,">
+  <title>好禮轉一圈｜禮物抽取</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      color: #252b2a;
+      background: #f5f2ec;
+      font-synthesis: none;
+      --muted: #78817e;
+      --line: #e8e8e1;
+      --green: #2f7668;
+      --green-dark: #225d52;
+      --coral: #e78268;
+    }
+
+    * { box-sizing: border-box; }
+
+    body { margin: 0; min-width: 320px; }
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .page { width: min(1180px, calc(100% - 40px)); margin: 0 auto; padding: 28px 0 42px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 48px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 15px; font-weight: 800; letter-spacing: .04em; }
+    .brand-mark { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 13px; color: white; background: var(--green); font-size: 20px; }
+    .event-label { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #69a98b; box-shadow: 0 0 0 4px #e2eee7; }
+
+    .intro { margin-bottom: 28px; }
+    .eyebrow { margin: 0 0 8px; color: var(--green); font-size: 12px; font-weight: 800; letter-spacing: .12em; }
+    h1 { margin: 0; font-size: clamp(30px, 4vw, 44px); letter-spacing: -.04em; line-height: 1.2; }
+    .subtitle { margin: 12px 0 0; color: var(--muted); font-size: 15px; }
+    .layout { display: grid; grid-template-columns: minmax(225px, .8fr) minmax(330px, 1.4fr) minmax(225px, .8fr); gap: 18px; align-items: stretch; }
+    .card { border: 1px solid var(--line); border-radius: 20px; background: #fff; box-shadow: 0 8px 30px rgb(48 57 51 / 4%); }
+    .side-card { min-height: 450px; padding: 22px; }
+    .card-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 18px; }
+    .card-heading h2 { margin: 0; font-size: 17px; }
+    .count { color: var(--green); background: #eaf3ef; border-radius: 20px; padding: 4px 9px; font-size: 12px; font-weight: 700; }
+    .input-row { display: flex; gap: 7px; }
+    .input-row input { min-width: 0; width: 100%; padding: 10px 11px; border: 1px solid #e1e5df; border-radius: 10px; outline: none; font-size: 13px; }
+    .input-row input:focus, select:focus { border-color: #72a799; box-shadow: 0 0 0 3px #e8f2ee; }
+    .add-button { flex: 0 0 39px; border: 0; border-radius: 10px; background: #eaf3ef; color: var(--green); font-size: 21px; line-height: 1; }
+    .add-button:hover { background: #dcece5; }
+    .people-list, .gift-list { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; margin: 17px 0 0; padding: 0; list-style: none; }
+    .person-chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 9px; border-radius: 9px; background: #f5f6f2; color: #525c57; font-size: 12px; }
+    .remove-button { display: inline-grid; width: 16px; height: 16px; place-items: center; border: 0; border-radius: 50%; background: transparent; color: #9ba39f; font-size: 15px; padding: 0; }
+    .remove-button:hover { background: #e9ddd8; color: #9b4f40; }
+    .empty-note { margin: 18px 0; color: #9ba39f; font-size: 13px; }
+    .section-divider { margin: 24px 0 19px; border: 0; border-top: 1px solid #eff0eb; }
+    .small-label { display: block; margin: 0 0 9px; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .gift-list { margin-top: 11px; }
+    .gift-chip { background: #fff2eb; color: #a45b45; }
+
+    .wheel-card { display: flex; min-height: 450px; flex-direction: column; align-items: center; justify-content: center; padding: 25px 20px 22px; overflow: hidden; }
+    .wheel-title { margin: 0 0 5px; font-size: 18px; }
+    .wheel-caption { margin: 0 0 16px; color: var(--muted); font-size: 12px; }
+    .wheel-wrap { position: relative; width: min(100%, 310px); aspect-ratio: 1; }
+    .wheel-wrap::before { position: absolute; z-index: 2; top: -4px; left: 50%; width: 0; height: 0; border-right: 13px solid transparent; border-left: 13px solid transparent; border-top: 23px solid var(--coral); content: ""; transform: translateX(-50%); filter: drop-shadow(0 2px 2px rgb(0 0 0 / 12%)); }
+    .wheel { display: block; width: 100%; height: 100%; border: 8px solid white; border-radius: 50%; box-shadow: 0 4px 15px rgb(43 58 51 / 16%); transform: rotate(0deg); }
+    .wheel-center { position: absolute; z-index: 1; top: 50%; left: 50%; display: grid; width: 58px; height: 58px; place-items: center; border: 5px solid white; border-radius: 50%; background: #fff; color: var(--green); box-shadow: 0 2px 9px rgb(43 58 51 / 14%); font-size: 22px; transform: translate(-50%, -50%); }
+    .draw-button { width: min(100%, 270px); margin-top: 19px; padding: 13px 20px; border: 0; border-radius: 12px; background: var(--green); color: white; font-size: 15px; font-weight: 800; box-shadow: 0 5px 12px rgb(47 118 104 / 20%); transition: background .2s, transform .2s; }
+    .draw-button:hover:not(:disabled) { background: var(--green-dark); transform: translateY(-1px); }
+    .draw-button:disabled { cursor: not-allowed; opacity: .48; }
+
+    .result-card { display: flex; flex-direction: column; }
+    .result-box { display: grid; min-height: 145px; place-items: center; margin: 0 0 21px; border-radius: 14px; background: #f8f6f0; text-align: center; padding: 16px; }
+    .result-box p { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+    .result-name { margin: 0; color: var(--green); font-size: 25px; font-weight: 900; }
+    .result-gift { margin: 7px 0 0; color: #a45b45; font-size: 14px; font-weight: 700; }
+    .select-label { display: block; margin: 0 0 8px; color: #69736f; font-size: 12px; font-weight: 700; }
+    .gift-select { width: 100%; padding: 10px 11px; border: 1px solid #e1e5df; border-radius: 10px; background: white; color: #48524e; font-size: 13px; }
+    .history-title { margin: 0 0 11px; font-size: 14px; }
+    .history-list { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+    .history-item { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid #f0f0eb; padding-bottom: 9px; font-size: 12px; }
+    .history-item span:last-child { color: #a45b45; text-align: right; }
+    .history-empty { color: #9ba39f; font-size: 12px; }
+    .footnote { margin: 18px 0 0; color: #929b96; font-size: 11px; line-height: 1.6; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .page-nav { display: flex; gap: 8px; margin: -22px 0 24px; }
+    .page-tab { padding: 10px 15px; border: 1px solid var(--line); border-radius: 10px; background: white; color: var(--muted); font-weight: 700; }
+    .page-tab[aria-current="page"] { border-color: var(--green); background: var(--green); color: white; }
+    .intro { margin-bottom: 20px; }
+    .setup-card, .panel-card { padding: 22px; }
+    .setup-note, .panel-note { color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .event-share, .participant-entry { max-width: 680px; }
+    .event-share { margin-top: 16px; }
+    .participant-entry { display: grid; gap: 7px; }
+    .participant-table { display: grid; gap: 10px; }
+    .participant-row { display: grid; grid-template-columns: 42px minmax(120px, 1fr) minmax(150px, 1.2fr) minmax(150px, 1.2fr) 90px minmax(125px, 1fr); gap: 8px; align-items: center; }
+    .participant-row input { min-width: 0; width: 100%; padding: 9px; border: 1px solid #e1e5df; border-radius: 9px; font-size: 12px; }
+    .participant-row input:focus, .actual-input:focus { outline: 2px solid #e8f2ee; border-color: #72a799; }
+    .row-number { color: var(--muted); font-size: 12px; text-align: center; }
+    .table-head { color: var(--muted); font-size: 11px; font-weight: 700; }
+    .primary-button { padding: 12px 18px; border: 0; border-radius: 10px; background: var(--green); color: white; font-weight: 800; }
+    .primary-button:disabled { cursor: not-allowed; opacity: .48; }
+    .status { min-height: 24px; color: #a45b45; font-size: 13px; }
+    .draw-layout, .pk-layout { display: grid; grid-template-columns: minmax(210px, .8fr) minmax(300px, 1.2fr) minmax(210px, .8fr); gap: 15px; align-items: stretch; }
+    .name-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .name-list li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 11px; border-radius: 9px; background: #f5f6f2; font-size: 13px; }
+    .name-list .clue { color: #a45b45; font-weight: 800; letter-spacing: .12em; }
+    .progress-track { height: 9px; margin: 10px 0 18px; overflow: hidden; border-radius: 9px; background: #edf0eb; }
+    .progress-track span { display: block; height: 100%; border-radius: inherit; background: var(--green); transition: width .3s; }
+    .wheel-wrap { width: min(100%, 290px); }
+    .wheel-result { min-height: 80px; margin: 14px 0 0; text-align: center; }
+    .wheel-result strong { display: block; color: var(--green); font-size: 22px; }
+    .clue-display { color: #a45b45; font-size: 24px; font-weight: 900; letter-spacing: .15em; }
+    .pk-layout { grid-template-columns: minmax(230px, .8fr) minmax(300px, 1.2fr); margin-top: 15px; }
+    .actual-input { width: 100%; margin: 12px 0; padding: 11px; border: 1px solid #e1e5df; border-radius: 9px; }
+    .comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0; }
+    .comparison > div { padding: 12px; border-radius: 10px; background: #f8f6f0; }
+    .comparison small { display: block; margin-bottom: 6px; color: var(--muted); }
+    [hidden] { display: none !important; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: minmax(220px, .85fr) minmax(300px, 1.15fr); }
+      .result-card { grid-column: 1 / -1; min-height: auto; }
+      .result-card .history-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px) {
+      .page { width: min(100% - 28px, 430px); padding-top: 19px; }
+      .topbar { margin-bottom: 33px; }
+      .event-label { font-size: 11px; }
+      .layout { grid-template-columns: 1fr; gap: 13px; }
+      .side-card, .wheel-card { min-height: auto; padding: 19px; }
+      .wheel-card { padding-top: 23px; padding-bottom: 22px; }
+      .wheel-wrap { width: min(78vw, 290px); }
+      .result-card { grid-column: auto; }
+      .result-card .history-list { grid-template-columns: 1fr; }
+      .intro { margin-bottom: 21px; }
+    }
+    @media (max-width: 760px) {
+      .participant-row { grid-template-columns: 32px 1fr 1fr; }
+      .participant-row .row-number { grid-row: span 2; }
+      .participant-row input:nth-of-type(3), .participant-row input:nth-of-type(4), .participant-row input:nth-of-type(5) { grid-column: span 1; }
+      .draw-layout, .pk-layout { grid-template-columns: 1fr; }
+      .draw-layout .wheel-card { grid-row: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><span>聖誕交換禮物</span></div>
+      <div class="event-label"><span class="live-dot" aria-hidden="true"></span>16 人限定活動</div>
+    </header>
+    <nav class="page-nav" id="page-nav" aria-label="活動頁面" hidden>
+      <button class="page-tab" id="tab-setup" type="button">1. 神秘禮物抽籤</button>
+      <button class="page-tab" id="tab-pk" type="button">2. 聖誕禮物 PK</button>
+    </nav>
+
+    <section id="setup-page">
+      <section class="intro">
+        <p class="eyebrow">SECRET GIFT DRAW</p>
+        <h1>神秘禮物抽籤陣容</h1>
+        <p class="subtitle">填妥 16 位參加者資料，輪盤將為每位收禮人抽出一份非本人準備的禮物。</p>
+      </section>
+      <section class="card setup-card">
+        <div class="card-heading">
+          <h2 id="setup-heading">建立交換禮物活動</h2>
+          <span class="count" id="setup-count">0 / 16 人已提交</span>
+        </div>
+        <p class="setup-note" id="setup-description">建立活動後，把專屬連結傳給 16 位參加者；每人用自己的手機填寫資料，送出後由主辦人開始抽籤。交換禮物預算建議 NT$799 以下，僅供活動參考，不做系統限制。</p>
+        <button class="primary-button" id="create-event" type="button">建立新活動</button>
+        <div class="event-share" id="event-share" hidden>
+          <p>活動代碼：<strong id="event-code"></strong></p>
+          <label class="small-label" for="event-link">分享此連結給參加者</label>
+          <input class="actual-input" id="event-link" readonly>
+          <ul class="name-list" id="submitted-list"></ul>
+        </div>
+        <form class="participant-entry" id="participant-form" hidden>
+          <label class="small-label" for="participant-name">中英文姓名</label>
+          <input class="actual-input" id="participant-name" maxlength="80" placeholder="例如：王小明 / Alex Wang" required autocomplete="name">
+          <label class="small-label" for="wanted-gift-input">想要的禮物</label>
+          <input class="actual-input" id="wanted-gift-input" maxlength="80" required>
+          <label class="small-label" for="gift-name-input">準備的禮物</label>
+          <input class="actual-input" id="gift-name-input" maxlength="80" required>
+          <label class="small-label" for="gift-clue-input">注音首字（自動產生，可手動修正）</label>
+          <input class="actual-input" id="gift-clue-input" maxlength="50" required>
+          <button class="primary-button" type="submit">送出我的資料</button>
+        </form>
+        <p class="status" id="setup-status" role="status"></p>
+        <button class="primary-button" id="start-draw" type="button" hidden disabled>16 人到齊，開始抽籤</button>
+      </section>
+      <p class="footnote">參加者資料會送到活動伺服器保存；配對由伺服器保管，不會在活動清單公開。請只分享活動連結給受邀者。</p>
+    </section>
+
+    <section id="draw-page" hidden>
+      <section class="intro">
+        <p class="eyebrow">SECRET GIFT DRAW</p>
+        <h1>抽出你的神秘禮物</h1>
+        <p class="subtitle">轉盤抽出尚未抽籤的參加者，只會顯示禮物注音線索，不揭露送禮人。</p>
+      </section>
+      <div class="draw-layout">
+        <section class="card panel-card">
+          <div class="card-heading"><h2>未抽籤</h2><span class="count" id="waiting-count">16 位</span></div>
+          <ul class="name-list" id="waiting-list"></ul>
+        </section>
+        <section class="card wheel-card">
+          <h2 class="wheel-title">幸運輪盤</h2>
+          <p class="wheel-caption" id="draw-caption">準備好就轉動輪盤</p>
+          <div class="wheel-wrap">
+            <canvas class="wheel" id="wheel" role="img" aria-label="尚未抽籤參加者的幸運輪盤"></canvas>
+            <div class="wheel-center" aria-hidden="true">✦</div>
+          </div>
+          <button class="draw-button" id="draw-button" type="button">轉動輪盤</button>
+          <div class="wheel-result" aria-live="polite" aria-atomic="true" id="draw-result">等你揭曉</div>
+        </section>
+        <section class="card panel-card">
+          <div class="card-heading"><h2>已完成抽籤</h2><span class="count" id="done-count">0 位</span></div>
+          <ul class="name-list" id="done-list"></ul>
+        </section>
+      </div>
+    </section>
+
+    <section id="pk-page" hidden>
+      <section class="intro">
+        <p class="eyebrow">CHRISTMAS GIFT PK</p>
+        <h1>聖誕禮物 PK</h1>
+        <p class="subtitle">抽出一位尚未領取禮物的人，依注音線索拆禮物，輸入收到的禮物名稱後揭曉配對。</p>
+      </section>
+      <div class="card panel-card">
+        <div class="card-heading"><h2>活動進度</h2><span class="count" id="pk-progress-text">0 / 16</span></div>
+        <div class="progress-track" role="progressbar" aria-label="完成活動進度" aria-valuemin="0" aria-valuemax="16" aria-valuenow="0" id="progress"><span></span></div>
+      </div>
+      <div class="pk-layout">
+        <section class="card panel-card">
+          <h2 class="history-title">尚未領取</h2>
+          <ul class="name-list" id="pk-waiting-list"></ul>
+        </section>
+        <section class="card panel-card">
+          <h2 class="history-title">領取禮物</h2>
+          <p class="panel-note" id="pk-instructions">抽出尚未領取的參加者後，先看注音線索猜禮物，再拆開禮物輸入實際收到的名稱。</p>
+          <button class="primary-button" id="pk-draw" type="button" disabled>隨機抽出領取者</button>
+          <div class="wheel-result" id="pk-person" aria-live="polite"></div>
+          <div class="clue-display" id="pk-clue"></div>
+          <form id="guess-form" hidden>
+            <label class="small-label" for="gift-guess">看注音線索，你猜這是什麼禮物？</label>
+            <input class="actual-input" id="gift-guess" maxlength="80" autocomplete="off" required>
+            <button class="primary-button" type="submit">確認猜測並拆禮物</button>
+          </form>
+          <p class="panel-note" id="guess-confirmation" hidden></p>
+          <form id="actual-form" hidden>
+            <label class="small-label" for="actual-gift">拆開後，輸入實際收到的禮物名稱</label>
+            <input class="actual-input" id="actual-gift" maxlength="80" autocomplete="off" required>
+            <button class="primary-button" type="submit">比較猜測與實際禮物</button>
+          </form>
+          <div id="pk-reveal" hidden>
+            <div class="comparison">
+              <div><small>注音猜測</small><strong id="guessed-gift"></strong></div>
+              <div><small>實際收到</small><strong id="received-gift"></strong></div>
+            </div>
+            <p>準備禮物的人：<strong id="giver-name"></strong></p>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const colors = ['#dcebe3', '#f9e4d8', '#e7e5f4', '#f6edce', '#dcecf0', '#f4dfe3', '#e8ead7', '#f5e1c8'];
+    let participants = [];
+    const zhuyinInitials = {
+      '無':'ㄨ','線':'ㄒ','藍':'ㄌ','牙':'ㄧ','耳':'ㄦ','機':'ㄐ','保':'ㄅ','溫':'ㄨ','杯':'ㄅ',
+      '咖':'ㄎ','啡':'ㄈ','禮':'ㄌ','盒':'ㄏ','茶':'ㄔ','隨':'ㄙ','行':'ㄒ','音':'ㄧ','箱':'ㄒ',
+      '充':'ㄔ','電':'ㄉ','器':'ㄑ','動':'ㄉ','風':'ㄈ','扇':'ㄕ','枕':'ㄓ','毯':'ㄊ','香':'ㄒ',
+      '氛':'ㄈ','水':'ㄕ','壺':'ㄏ','餐':'ㄘ','具':'ㄐ','組':'ㄗ','卡':'ㄎ','券':'ㄑ','書':'ㄕ',
+      '衣':'ㄧ','服':'ㄈ','玩':'ㄨ','公':'ㄍ','仔':'ㄗ','娃':'ㄨ','喇':'ㄌ','叭':'ㄅ','藍':'ㄌ',
+      '牙':'ㄧ','暖':'ㄋ','手':'ㄕ','套':'ㄊ','背':'ㄅ','包':'ㄅ','毛':'ㄇ','巾':'ㄐ','床':'ㄔ',
+      '墊':'ㄉ','收':'ㄕ','納':'ㄋ','盒':'ㄏ','燈':'ㄉ','桌':'ㄓ','上':'ㄕ','小':'ㄒ','夜':'ㄧ',
+      '精':'ㄐ','油':'ㄧ','皂':'ㄗ','蠟':'ㄌ','燭':'ㄓ','咖':'ㄎ','啡':'ㄈ','豆':'ㄉ','濾':'ㄌ',
+      '掛':'ㄍ','耳':'ㄦ','式':'ㄕ','耳':'ㄦ','機':'ㄐ','鍵':'ㄐ','盤':'ㄆ','滑':'ㄏ','鼠':'ㄕ',
+      '相':'ㄒ','片':'ㄆ','框':'ㄎ','盆':'ㄆ','栽':'ㄗ','植':'ㄓ','物':'ㄨ','盆':'ㄆ','雨':'ㄩ',
+      '傘':'ㄙ','摺':'ㄓ','疊':'ㄉ','暖':'ㄋ','爐':'ㄌ','毛':'ㄇ','毯':'ㄊ','抱':'ㄅ','枕':'ㄓ',
+      '擴':'ㄎ','香':'ㄒ','機':'ㄐ','藍':'ㄌ','芽':'ㄧ','喇':'ㄌ','叭':'ㄅ','音':'ㄧ','響':'ㄒ',
+      '禮':'ㄌ','物':'ㄨ','蛋':'ㄉ','糕':'ㄍ','餅':'ㄅ','乾':'ㄍ','果':'ㄍ','糖':'ㄊ','果':'ㄍ',
+      '零':'ㄌ','食':'ㄕ','點':'ㄉ','心':'ㄒ','保':'ㄅ','溫':'ㄨ','瓶':'ㄆ','馬':'ㄇ','克':'ㄎ',
+      '杯':'ㄅ','玻':'ㄅ','璃':'ㄌ','餐':'ㄘ','具':'ㄐ','鍋':'ㄍ','具':'ㄐ','毛':'ㄇ','巾':'ㄐ',
+      '浴':'ㄩ','巾':'ㄐ','洗':'ㄒ','髮':'ㄈ','精':'ㄐ','華':'ㄏ','乳':'ㄖ','液':'ㄧ','香':'ㄒ',
+      '水':'ㄕ','面':'ㄇ','膜':'ㄇ','護':'ㄏ','唇':'ㄔ','膏':'ㄍ','玩':'ㄨ','偶':'ㄡ','積':'ㄐ',
+      '木':'ㄇ','拼':'ㄆ','圖':'ㄊ','桌':'ㄓ','遊':'ㄧ','戲':'ㄒ','票':'ㄆ','電':'ㄉ','影':'ㄧ',
+      '折':'ㄓ','傘':'ㄙ','筆':'ㄅ','記':'ㄐ','本':'ㄅ','鋼':'ㄍ','珠':'ㄓ','筆':'ㄅ','文':'ㄨ',
+      '具':'ㄐ','香':'ㄒ','氛':'ㄈ','蠟':'ㄌ','燭':'ㄓ','植':'ㄓ','栽':'ㄗ','寵':'ㄔ','物':'ㄨ',
+      '用':'ㄩ','品':'ㄆ','運':'ㄩ','動':'ㄉ','水':'ㄕ','壺':'ㄏ','瑜':'ㄩ','珈':'ㄐ','墊':'ㄉ',
+      '烤':'ㄎ','箱':'ㄒ','吐':'ㄊ','司':'ㄙ','機':'ㄐ','調':'ㄊ','理':'ㄌ','機':'ㄐ','食':'ㄕ',
+      '物':'ㄨ','剪':'ㄐ','刀':'ㄉ','咖':'ㄎ','啡':'ㄈ','濾':'ㄌ','杯':'ㄅ','茶':'ㄔ','葉':'ㄧ',
+      '枕':'ㄓ','頭':'ㄊ','套':'ㄊ','收':'ㄕ','納':'ㄋ','袋':'ㄉ','手':'ㄕ','工':'ㄍ','材':'ㄘ',
+      '料':'ㄌ','拼':'ㄆ','圖':'ㄊ','相':'ㄒ','冊':'ㄘ','口':'ㄎ','罩':'ㄓ','手':'ㄕ','機':'ㄐ',
+      '架':'ㄐ','行':'ㄒ','動':'ㄉ','電':'ㄉ','源':'ㄩ','充':'ㄔ','電':'ㄉ','線':'ㄒ','轉':'ㄓ',
+      '接':'ㄐ','頭':'ㄊ','讀':'ㄉ','卡':'ㄎ','隨':'ㄙ','身':'ㄕ','碟':'ㄉ','鍵':'ㄐ','盤':'ㄆ',
+      '收':'ㄕ','音':'ㄧ','麥':'ㄇ','克':'ㄎ','保':'ㄅ','鮮':'ㄒ','盒':'ㄏ','便':'ㄅ','當':'ㄉ',
+      '袋':'ㄉ','野':'ㄧ','餐':'ㄘ','墊':'ㄉ','毛':'ㄇ','線':'ㄒ','圍':'ㄨ','巾':'ㄐ','耳':'ㄦ',
+      '罩':'ㄓ','香':'ㄒ','氛':'ㄈ','噴':'ㄆ','霧':'ㄨ','器':'ㄑ','除':'ㄔ','濕':'ㄕ','機':'ㄐ',
+      '空':'ㄎ','氣':'ㄑ','清':'ㄑ','淨':'ㄐ','器':'ㄑ','檯':'ㄊ','燈':'ㄉ','眼':'ㄧ','罩':'ㄓ',
+      '書':'ㄕ','籤':'ㄑ','暖':'ㄋ','暖':'ㄋ','包':'ㄅ','電':'ㄉ','子':'ㄗ','鍋':'ㄍ','刮':'ㄍ',
+      '鬍':'ㄏ','刀':'ㄉ','皮':'ㄆ','夾':'ㄐ','錢':'ㄑ','包':'ㄅ','名':'ㄇ','片':'ㄆ','夾':'ㄐ'
+    };
+    const wheel = document.querySelector('#wheel');
+    const context = wheel.getContext('2d');
+    const drawButton = document.querySelector('#draw-button');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let rotation = 0;
+    let spinning = false;
+    let activePkId = null;
+    let eventCode = new URLSearchParams(location.search).get('event')?.toUpperCase() || '';
+    let adminToken = '';
+    let eventState = null;
+    let currentGuess = '';
+    const byId = id => document.getElementById(id);
+    const makeClue = value => [...value].map(char => /\p{Script=Han}/u.test(char) ? (zhuyinInitials[char] || '？') : '').join('');
+
+    async function api(path, options = {}) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (adminToken) headers.Authorization = 'Bearer ' + adminToken;
+      const response = await fetch(`/api${path}`, {
+        ...options,
+        headers: { ...headers, ...options.headers }
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || '伺服器要求失敗。');
+      return result;
+    }
+
+    function updateEventState(state) {
+      eventState = state;
+      participants = state.participants;
+      byId('setup-count').textContent = `${state.participantCount} / 16 人已提交`;
+      byId('submitted-list').replaceChildren();
+      participants.forEach(person => {
+        const item = document.createElement('li');
+        item.textContent = person.name;
+        byId('submitted-list').append(item);
+      });
+      const ready = state.participantCount === 16 && !state.drawStarted;
+      byId('start-draw').hidden = !adminToken;
+      byId('start-draw').disabled = !adminToken || !ready;
+      if (!eventCode || !adminToken) return;
+      byId('page-nav').hidden = false;
+      byId('event-code').textContent = eventCode;
+      byId('event-link').value = `${location.origin}${location.pathname}?event=${encodeURIComponent(eventCode)}`;
+      byId('event-share').hidden = false;
+      byId('create-event').hidden = true;
+      byId('setup-heading').textContent = '參加者回覆狀態';
+      byId('setup-description').textContent = state.drawStarted
+        ? '抽籤已開始。配對資料由伺服器保管，參加者清單只顯示姓名。'
+        : '把活動連結傳給參加者。每人以自己的手機填寫，16 人到齊後即可開始抽籤。';
+      byId('setup-status').textContent = state.drawStarted
+        ? '抽籤進行中，參加者資料已集中回傳。'
+        : ready ? '16 位參加者都已提交，可以開始抽籤。' : '等待參加者提交資料。';
+      byId('start-draw').textContent = state.drawStarted ? '抽籤已開始' : '16 人到齊，開始抽籤';
+    }
+
+    async function refreshEvent() {
+      if (!eventCode) return;
+      const state = await api(`/events/${encodeURIComponent(eventCode)}`);
+      updateEventState(state);
+      return state;
+    }
+
+    async function initializeEvent() {
+      const participantMode = new URLSearchParams(location.search).has('event');
+      if (participantMode) {
+        byId('page-nav').hidden = true;
+        byId('create-event').hidden = true;
+        byId('setup-heading').textContent = '提交你的交換禮物資料';
+        byId('setup-description').textContent = '請填寫自己的姓名、想要的禮物與準備的禮物；送出後主辦人即可在活動中抽籤。預算建議 NT$799 以下，僅供活動參考，不做系統限制。';
+        byId('participant-form').hidden = false;
+        byId('setup-status').textContent = '讀取活動資訊中…';
+        try {
+          const state = await refreshEvent();
+          byId('setup-count').textContent = `${state.participantCount} / 16 人已提交`;
+          if (state.drawStarted || state.participantCount >= 16) {
+            byId('participant-form').hidden = true;
+            byId('setup-status').textContent = state.drawStarted ? '此活動已開始抽籤，無法再提交。' : '活動名額已滿。';
+          } else {
+            byId('setup-status').textContent = `已有 ${state.participantCount} / 16 人提交，填妥資料即可送出。`;
+          }
+        } catch (error) {
+          byId('participant-form').hidden = true;
+          byId('setup-status').textContent = error.message;
+        }
+        return;
+      }
+
+      eventCode = localStorage.getItem('giftExchangeEvent') || '';
+      adminToken = localStorage.getItem('giftExchangeAdmin') || '';
+      if (!eventCode || !adminToken) return;
+      try {
+        await refreshEvent();
+        byId('page-nav').hidden = false;
+      } catch (error) {
+        byId('setup-status').textContent = `無法讀取活動：${error.message}`;
+      }
+    }
+
+    function switchPage(page) {
+      byId('setup-page').hidden = page !== 'setup';
+      byId('draw-page').hidden = page !== 'draw';
+      byId('pk-page').hidden = page !== 'pk';
+      byId('tab-setup').setAttribute('aria-current', page === 'setup' || page === 'draw' ? 'page' : 'false');
+      byId('tab-pk').setAttribute('aria-current', page === 'pk' ? 'page' : 'false');
+      if (page === 'draw') updateDrawPage();
+      if (page === 'pk') updatePkPage();
+    }
+
+    function updateDrawPage() {
+      const waiting = participants.filter(person => !person.drawn);
+      const done = participants.filter(person => person.drawn);
+      byId('waiting-count').textContent = `${waiting.length} 位`;
+      byId('done-count').textContent = `${done.length} 位`;
+      renderNameList(byId('waiting-list'), waiting, false);
+      renderNameList(byId('done-list'), done, true);
+      drawButton.disabled = spinning || waiting.length === 0;
+      byId('draw-caption').textContent = waiting.length ? '抽出一位尚未抽籤的參加者' : '所有參加者都已完成抽籤';
+      renderWheel(waiting);
+    }
+
+    function renderNameList(list, people, showClue) {
+      list.replaceChildren();
+      people.forEach(person => {
+        const item = document.createElement('li');
+        const name = document.createElement('span');
+        name.textContent = person.name;
+        item.append(name);
+        if (showClue) {
+          const clue = document.createElement('span');
+          clue.className = 'clue';
+          clue.textContent = person.clue;
+          item.append(clue);
+        }
+        list.append(item);
+      });
+    }
+
+    function renderWheel(people = participants.filter(person => !person.drawn)) {
+      const bounds = wheel.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      wheel.width = Math.round(bounds.width * ratio);
+      wheel.height = Math.round(bounds.height * ratio);
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      const size = bounds.width;
+      const center = size / 2;
+      const radius = center - 3;
+      context.clearRect(0, 0, size, size);
+      if (!people.length) {
+        context.beginPath();
+        context.arc(center, center, radius, 0, Math.PI * 2);
+        context.fillStyle = '#edf0eb';
+        context.fill();
+        context.fillStyle = '#78817e';
+        context.font = '14px sans-serif';
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.fillText('等待參加者', center, center);
+        return;
+      }
+      const slice = Math.PI * 2 / people.length;
+      people.forEach((person, index) => {
+        const start = -Math.PI / 2 + index * slice;
+        const end = start + slice;
+        context.beginPath();
+        context.moveTo(center, center);
+        context.arc(center, center, radius, start, end);
+        context.closePath();
+        context.fillStyle = colors[index % colors.length];
+        context.fill();
+        context.strokeStyle = '#fff';
+        context.lineWidth = 2;
+        context.stroke();
+        context.save();
+        context.translate(center, center);
+        context.rotate(start + slice / 2);
+        context.textAlign = 'right';
+        context.textBaseline = 'middle';
+        context.fillStyle = '#394540';
+        context.font = `700 ${Math.max(10, Math.min(14, 150 / people.length))}px sans-serif`;
+        context.fillText(person.name, radius - 18, 0, Math.max(34, radius * .55));
+        context.restore();
+      });
+    }
+
+    function draw() {
+      const waiting = participants.filter(person => !person.drawn);
+      if (spinning || !waiting.length) return;
+      spinning = true;
+      drawButton.disabled = true;
+      api(`/events/${encodeURIComponent(eventCode)}/draw/next`, {
+        method: 'POST',
+        body: '{}'
+      }).then(response => {
+        result = response;
+        const selectedIndex = waiting.findIndex(item => item.id === response.id);
+        const slice = 360 / waiting.length;
+        const target = (360 - (selectedIndex + .5) * slice + 360) % 360;
+        const start = rotation % 360;
+        const distance = ((target - start + 360) % 360) + 360 * (reducedMotion ? 1 : 5);
+        const duration = reducedMotion ? 350 : 4200;
+        const started = performance.now();
+        function serverAnimate(now) {
+          const progress = Math.min((now - started) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 4);
+          rotation = start + distance * eased;
+          wheel.style.transform = `rotate(${rotation}deg)`;
+          if (progress < 1) {
+            requestAnimationFrame(serverAnimate);
+            return;
+          }
+          byId('draw-result').replaceChildren();
+          const winner = document.createElement('strong');
+          winner.textContent = response.name;
+          const clue = document.createElement('span');
+          clue.className = 'clue-display';
+          clue.textContent = response.clue;
+          byId('draw-result').append(winner, clue);
+          spinning = false;
+          participants = response.state.participants;
+          updateDrawPage();
+        }
+        requestAnimationFrame(serverAnimate);
+      }).catch(error => {
+        spinning = false;
+        drawButton.disabled = false;
+        byId('draw-caption').textContent = error.message;
+      });
+    }
+
+    function updatePkPage() {
+      const remaining = participants.filter(person => !person.collected);
+      const collected = eventState?.pickupCount || 0;
+      byId('pk-progress-text').textContent = `${collected} / 16`;
+      byId('progress').setAttribute('aria-valuenow', String(collected));
+      byId('progress').firstElementChild.style.width = `${collected / 16 * 100}%`;
+      renderNameList(byId('pk-waiting-list'), remaining, false);
+      const drawPhaseComplete = Boolean(eventState?.drawComplete);
+      byId('pk-draw').disabled = remaining.length === 0 || activePkId !== null || !drawPhaseComplete || !adminToken;
+      if (!drawPhaseComplete) byId('pk-instructions').textContent = '請先完成第一頁 16 位參加者的禮物抽籤。';
+      else if (collected === 16) byId('pk-instructions').textContent = '🎄 全員都已領取禮物，活動完成！';
+      if (eventState?.activePickup && activePkId === null) {
+        const pickup = eventState.activePickup;
+        activePkId = pickup.id;
+        byId('pk-person').textContent = pickup.name;
+        byId('pk-clue').textContent = pickup.clue;
+        byId('guess-form').hidden = false;
+        byId('actual-form').hidden = true;
+      }
+    }
+
+    async function drawPkRecipient() {
+      if (activePkId !== null) return;
+      byId('pk-draw').disabled = true;
+      try {
+        const pickup = await api(`/events/${encodeURIComponent(eventCode)}/pickup/next`, {
+          method: 'POST',
+          body: '{}'
+        });
+        activePkId = pickup.id;
+        byId('pk-person').textContent = pickup.name;
+        byId('pk-clue').textContent = pickup.clue;
+        byId('guess-form').hidden = false;
+        byId('actual-form').hidden = true;
+        byId('guess-confirmation').hidden = true;
+        byId('pk-reveal').hidden = true;
+        byId('gift-guess').value = '';
+        byId('actual-gift').value = '';
+        byId('gift-guess').focus();
+      } catch (error) {
+        byId('pk-instructions').textContent = error.message;
+        byId('pk-draw').disabled = false;
+      }
+    }
+
+    byId('guess-form').addEventListener('submit', event => {
+      event.preventDefault();
+      if (activePkId === null) return;
+      currentGuess = byId('gift-guess').value.trim();
+      if (!currentGuess) return;
+      byId('guess-confirmation').textContent = `你的注音猜測：${currentGuess}`;
+      byId('guess-confirmation').hidden = false;
+      byId('guess-form').hidden = true;
+      byId('actual-form').hidden = false;
+      byId('actual-gift').focus();
+    });
+
+    byId('actual-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      if (activePkId === null) return;
+      const actual = byId('actual-gift').value.trim();
+      if (!currentGuess || !actual) return;
+      try {
+        const result = await api(`/events/${encodeURIComponent(eventCode)}/pickup/reveal`, {
+          method: 'POST',
+          body: JSON.stringify({ guess: currentGuess, actual })
+        });
+        byId('guessed-gift').textContent = result.guess;
+        byId('received-gift').textContent = result.actual;
+        byId('giver-name').textContent = result.giver;
+        byId('guess-confirmation').hidden = true;
+        byId('actual-form').hidden = true;
+        byId('pk-reveal').hidden = false;
+        activePkId = null;
+        updateEventState(result.state);
+        updatePkPage();
+      } catch (error) {
+        byId('pk-instructions').textContent = error.message;
+      }
+    });
+
+    byId('create-event').addEventListener('click', async () => {
+      byId('create-event').disabled = true;
+      try {
+        const created = await api('/events', { method: 'POST', body: '{}' });
+        eventCode = created.code;
+        adminToken = created.adminToken;
+        localStorage.setItem('giftExchangeEvent', eventCode);
+        localStorage.setItem('giftExchangeAdmin', adminToken);
+        await refreshEvent();
+      } catch (error) {
+        byId('setup-status').textContent = error.message;
+        byId('create-event').disabled = false;
+      }
+    });
+
+    byId('start-draw').addEventListener('click', async () => {
+      byId('start-draw').disabled = true;
+      try {
+        const state = await api(`/events/${encodeURIComponent(eventCode)}/draw/start`, {
+          method: 'POST',
+          body: '{}'
+        });
+        updateEventState(state);
+        switchPage('draw');
+      } catch (error) {
+        byId('setup-status').textContent = error.message;
+        await refreshEvent();
+      }
+    });
+
+    byId('gift-name-input').addEventListener('input', () => {
+      byId('gift-clue-input').value = makeClue(byId('gift-name-input').value);
+    });
+
+    byId('participant-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const participant = {
+        name: byId('participant-name').value.trim(),
+        wanted: byId('wanted-gift-input').value.trim(),
+        gift: byId('gift-name-input').value.trim(),
+        clue: byId('gift-clue-input').value.trim()
+      };
+      if (!participant.name || !participant.wanted || !participant.gift ||
+          !participant.clue || participant.clue.includes('？')) {
+        byId('setup-status').textContent = '請填妥資料並補正注音線索。';
+        return;
+      }
+      try {
+        const state = await api(`/events/${encodeURIComponent(eventCode)}/participants`, {
+          method: 'POST',
+          body: JSON.stringify(participant)
+        });
+        byId('participant-form').hidden = true;
+        byId('setup-count').textContent = `${state.participantCount} / 16 人已提交`;
+        byId('setup-status').textContent = '資料已成功送出，主辦人會在 16 人到齊後開始抽籤。';
+      } catch (error) {
+        byId('setup-status').textContent = error.message;
+      }
+    });
+
+    drawButton.addEventListener('click', draw);
+    byId('pk-draw').addEventListener('click', drawPkRecipient);
+    byId('tab-setup').addEventListener('click', () => switchPage(eventState?.drawStarted ? 'draw' : 'setup'));
+    byId('tab-pk').addEventListener('click', () => switchPage(eventState?.drawStarted ? 'pk' : 'setup'));
+    window.addEventListener('resize', () => {
+      if (!byId('draw-page').hidden) renderWheel();
+    });
+    initializeEvent();
+    window.setInterval(async () => {
+      if (!adminToken || !eventCode) return;
+      try {
+        const state = await refreshEvent();
+        if (byId('draw-page').hidden && byId('pk-page').hidden) return;
+        if (!spinning && !byId('draw-page').hidden) updateDrawPage();
+        if (!byId('pk-page').hidden && activePkId === null) updatePkPage();
+      } catch (error) {
+        byId('setup-status').textContent = error.message;
+      }
+    }, 5000);
+  </script>
+</body>
+</html>
