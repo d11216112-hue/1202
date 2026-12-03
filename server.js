@@ -175,16 +175,15 @@ const server = http.createServer(async (request, response) => {
       const wanted = String(body.wanted || '').trim();
       const gift = String(body.gift || '').trim();
       const clue = String(body.clue || '').trim();
-      const price = Number(body.price);
       if (!name || name.length > 80 || !wanted || wanted.length > 80 || !gift || gift.length > 80 ||
-          !clue || clue.length > 50 || clue.includes('？') || !Number.isInteger(price) || price < 0 || price > 799) {
-        return send(response, 400, { error: 'Please enter a name, both gift names, a valid Zhuyin clue, and a price from NT$0 to NT$799.' });
+          !clue || clue.length > 50 || clue.includes('？')) {
+        return send(response, 400, { error: 'Please enter a name, both gift names, and a valid Zhuyin clue.' });
       }
       if (event.participants.some(person => person.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
         return send(response, 409, { error: 'That participant name has already been submitted.' });
       }
       event.participants.push({
-        id: randomToken(8), name, wanted, gift, clue, price, drawn: false, collected: false, guess: '', actual: ''
+        id: randomToken(8), name, wanted, gift, clue, drawn: false, collected: false, guess: '', actual: ''
       });
       saveEvents(events);
       return send(response, 201, publicEvent(event));

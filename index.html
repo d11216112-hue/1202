@@ -170,7 +170,7 @@
           <h2 id="setup-heading">建立交換禮物活動</h2>
           <span class="count" id="setup-count">0 / 16 人已提交</span>
         </div>
-        <p class="setup-note" id="setup-description">建立活動後，把專屬連結傳給 16 位參加者；每人用自己的手機填寫資料，送出後由主辦人開始抽籤。</p>
+        <p class="setup-note" id="setup-description">建立活動後，把專屬連結傳給 16 位參加者；每人用自己的手機填寫資料，送出後由主辦人開始抽籤。交換禮物預算建議 NT$799 以下，僅供活動參考，不做系統限制。</p>
         <button class="primary-button" id="create-event" type="button">建立新活動</button>
         <div class="event-share" id="event-share" hidden>
           <p>活動代碼：<strong id="event-code"></strong></p>
@@ -185,8 +185,6 @@
           <input class="actual-input" id="wanted-gift-input" maxlength="80" required>
           <label class="small-label" for="gift-name-input">準備的禮物</label>
           <input class="actual-input" id="gift-name-input" maxlength="80" required>
-          <label class="small-label" for="gift-price-input">金額（NT$799 以下）</label>
-          <input class="actual-input" id="gift-price-input" type="number" min="0" max="799" step="1" required>
           <label class="small-label" for="gift-clue-input">注音首字（自動產生，可手動修正）</label>
           <input class="actual-input" id="gift-clue-input" maxlength="50" required>
           <button class="primary-button" type="submit">送出我的資料</button>
@@ -375,7 +373,7 @@
         byId('page-nav').hidden = true;
         byId('create-event').hidden = true;
         byId('setup-heading').textContent = '提交你的交換禮物資料';
-        byId('setup-description').textContent = '請填寫自己的姓名、想要的禮物與準備的禮物；送出後主辦人即可在活動中抽籤。';
+        byId('setup-description').textContent = '請填寫自己的姓名、想要的禮物與準備的禮物；送出後主辦人即可在活動中抽籤。預算建議 NT$799 以下，僅供活動參考，不做系統限制。';
         byId('participant-form').hidden = false;
         byId('setup-status').textContent = '讀取活動資訊中…';
         try {
@@ -657,13 +655,11 @@
         name: byId('participant-name').value.trim(),
         wanted: byId('wanted-gift-input').value.trim(),
         gift: byId('gift-name-input').value.trim(),
-        price: byId('gift-price-input').value,
         clue: byId('gift-clue-input').value.trim()
       };
       if (!participant.name || !participant.wanted || !participant.gift ||
-          !Number.isInteger(Number(participant.price)) || Number(participant.price) < 0 ||
-          Number(participant.price) > 799 || !participant.clue || participant.clue.includes('？')) {
-        byId('setup-status').textContent = '請填妥資料、確認金額不超過 NT$799，並補正注音線索。';
+          !participant.clue || participant.clue.includes('？')) {
+        byId('setup-status').textContent = '請填妥資料並補正注音線索。';
         return;
       }
       try {
