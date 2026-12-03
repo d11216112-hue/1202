@@ -223,18 +223,24 @@
         </section>
         <section class="card panel-card">
           <h2 class="history-title">領取禮物</h2>
-          <p class="panel-note" id="pk-instructions">抽出尚未領取的參加者後，拆開禮物並輸入實際收到的禮物名稱。</p>
+          <p class="panel-note" id="pk-instructions">抽出尚未領取的參加者後，先看注音線索猜禮物，再拆開禮物輸入實際收到的名稱。</p>
           <button class="primary-button" id="pk-draw" type="button" disabled>隨機抽出領取者</button>
           <div class="wheel-result" id="pk-person" aria-live="polite"></div>
           <div class="clue-display" id="pk-clue"></div>
-          <form id="pk-form" hidden>
-            <label class="small-label" for="actual-gift">實際收到的禮物名稱</label>
+          <form id="guess-form" hidden>
+            <label class="small-label" for="gift-guess">看注音線索，你猜這是什麼禮物？</label>
+            <input class="actual-input" id="gift-guess" maxlength="80" autocomplete="off" required>
+            <button class="primary-button" type="submit">確認猜測並拆禮物</button>
+          </form>
+          <p class="panel-note" id="guess-confirmation" hidden></p>
+          <form id="actual-form" hidden>
+            <label class="small-label" for="actual-gift">拆開後，輸入實際收到的禮物名稱</label>
             <input class="actual-input" id="actual-gift" maxlength="80" autocomplete="off" required>
-            <button class="primary-button" type="submit">揭曉禮物 PK</button>
+            <button class="primary-button" type="submit">比較猜測與實際禮物</button>
           </form>
           <div id="pk-reveal" hidden>
             <div class="comparison">
-              <div><small>原本想要</small><strong id="wanted-gift"></strong></div>
+              <div><small>注音猜測</small><strong id="guessed-gift"></strong></div>
               <div><small>實際收到</small><strong id="received-gift"></strong></div>
             </div>
             <p>準備禮物的人：<strong id="giver-name"></strong></p>
@@ -517,14 +523,30 @@
       activePkId = person.id;
       byId('pk-person').textContent = person.name;
       byId('pk-clue').textContent = participants[assignments[person.id]].clue;
-      byId('pk-form').hidden = false;
+      byId('guess-form').hidden = false;
+      byId('actual-form').hidden = true;
+      byId('guess-confirmation').hidden = true;
       byId('pk-reveal').hidden = true;
+      byId('gift-guess').value = '';
       byId('actual-gift').value = '';
       byId('pk-draw').disabled = true;
-      byId('actual-gift').focus();
+      byId('gift-guess').focus();
     }
 
-    byId('pk-form').addEventListener('submit', event => {
+    byId('guess-form').addEventListener('submit', event => {
+      event.preventDefault();
+      if (activePkId === null) return;
+      const person = participants[activePkId];
+      person.guess = byId('gift-guess').value.trim();
+      if (!person.guess) return;
+      byId('guess-confirmation').textContent = `你的注音猜測：${person.guess}`;
+      byId('guess-confirmation').hidden = false;
+      byId('guess-form').hidden = true;
+      byId('actual-form').hidden = false;
+      byId('actual-gift').focus();
+    });
+
+    byId('actual-form').addEventListener('submit', event => {
       event.preventDefault();
       if (activePkId === null) return;
       const person = participants[activePkId];
@@ -532,10 +554,11 @@
       person.actual = byId('actual-gift').value.trim();
       if (!person.actual) return;
       person.collected = true;
-      byId('wanted-gift').textContent = person.wanted;
+      byId('guessed-gift').textContent = person.guess;
       byId('received-gift').textContent = person.actual;
       byId('giver-name').textContent = giver.name;
-      byId('pk-form').hidden = true;
+      byId('guess-confirmation').hidden = true;
+      byId('actual-form').hidden = true;
       byId('pk-reveal').hidden = false;
       activePkId = null;
       updatePkPage();
