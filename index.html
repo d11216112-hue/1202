@@ -167,7 +167,7 @@
           <h2>參加者與禮物資料</h2>
           <span class="count" id="setup-count">0 / 16 位完成</span>
         </div>
-        <p class="setup-note">每人填寫中英文姓名、想要的禮物、準備的禮物與價格。準備的禮物須為至少 5 個中文字且價格不超過 NT$799。注音線索在本機產生；未支援字元會以「？」標示，請手動補正線索。</p>
+        <p class="setup-note">每人填寫中英文姓名、想要的禮物、準備的禮物與價格。禮物名稱不限字數，價格不得超過 NT$799。注音線索在本機產生；未支援字元會以「？」標示，請手動補正線索。</p>
         <div class="participant-row table-head" aria-hidden="true">
           <span></span><span>參加者姓名</span><span>想要的禮物</span><span>準備的禮物名稱</span><span>金額</span><span>注音線索</span>
         </div>
@@ -299,7 +299,6 @@
     let activePkId = null;
     let assignments = null;
     const byId = id => document.getElementById(id);
-    const hanziCount = value => (value.match(/\p{Script=Han}/gu) || []).length;
     const makeClue = value => [...value].map(char => /\p{Script=Han}/u.test(char) ? (zhuyinInitials[char] || '？') : '').join('');
     const randomIndex = length => Math.floor(Math.random() * length);
 
@@ -315,7 +314,7 @@
         [
           ['name', '中英文姓名', '例如：王小明 / Alex Wang'],
           ['wanted', '想要的禮物', '中文名稱'],
-          ['gift', '準備的禮物名稱', '至少 5 個中文字'],
+          ['gift', '準備的禮物名稱', '輸入禮物名稱'],
           ['price', '禮物金額', '799 元以下'],
           ['clue', '注音線索', '自動產生，可手動修正']
         ].forEach(([key, labelText, placeholder]) => {
@@ -351,7 +350,6 @@
       const complete = participants.every(person => person.name && person.wanted && person.gift && person.price !== '' && person.clue);
       if (!complete) return '請填妥所有 16 位參加者的資料。';
       if (new Set(participants.map(person => person.name.toLocaleLowerCase())).size !== 16) return '參加者姓名不可重複。';
-      if (participants.some(person => hanziCount(person.gift) < 5)) return '每份準備的禮物名稱至少需要 5 個中文字。';
       if (participants.some(person => !Number.isFinite(Number(person.price)) || Number(person.price) < 0 || Number(person.price) > 799)) return '每份禮物金額需為 NT$0–799。';
       if (participants.some(person => person.clue.includes('？'))) return '注音線索仍有未支援字元「？」；請手動補上正確注音。';
       return '';
@@ -359,7 +357,7 @@
 
     function updateSetupState() {
       const completeCount = participants.filter(person =>
-        person.name && person.wanted && person.gift && hanziCount(person.gift) >= 5 &&
+        person.name && person.wanted && person.gift &&
         Number.isFinite(Number(person.price)) && Number(person.price) >= 0 && Number(person.price) <= 799 &&
         person.clue && !person.clue.includes('？') &&
         participants.filter(other => other.name.toLocaleLowerCase() === person.name.toLocaleLowerCase()).length === 1
