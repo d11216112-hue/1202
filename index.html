@@ -90,6 +90,9 @@
     .intro { margin-bottom: 20px; }
     .setup-card, .panel-card { padding: 22px; }
     .setup-note, .panel-note { color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .event-share, .participant-entry { max-width: 680px; }
+    .event-share { margin-top: 16px; }
+    .participant-entry { display: grid; gap: 7px; }
     .participant-table { display: grid; gap: 10px; }
     .participant-row { display: grid; grid-template-columns: 42px minmax(120px, 1fr) minmax(150px, 1.2fr) minmax(150px, 1.2fr) 90px minmax(125px, 1fr); gap: 8px; align-items: center; }
     .participant-row input { min-width: 0; width: 100%; padding: 9px; border: 1px solid #e1e5df; border-radius: 9px; font-size: 12px; }
@@ -151,7 +154,7 @@
       <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><span>聖誕交換禮物</span></div>
       <div class="event-label"><span class="live-dot" aria-hidden="true"></span>16 人限定活動</div>
     </header>
-    <nav class="page-nav" aria-label="活動頁面">
+    <nav class="page-nav" id="page-nav" aria-label="活動頁面" hidden>
       <button class="page-tab" id="tab-setup" type="button">1. 神秘禮物抽籤</button>
       <button class="page-tab" id="tab-pk" type="button">2. 聖誕禮物 PK</button>
     </nav>
@@ -164,18 +167,34 @@
       </section>
       <section class="card setup-card">
         <div class="card-heading">
-          <h2>參加者與禮物資料</h2>
-          <span class="count" id="setup-count">0 / 16 位完成</span>
+          <h2 id="setup-heading">建立交換禮物活動</h2>
+          <span class="count" id="setup-count">0 / 16 人已提交</span>
         </div>
-        <p class="setup-note">每人填寫中英文姓名、想要的禮物、準備的禮物與價格。禮物名稱不限字數，價格不得超過 NT$799。注音線索在本機產生；未支援字元會以「？」標示，請手動補正線索。</p>
-        <div class="participant-row table-head" aria-hidden="true">
-          <span></span><span>參加者姓名</span><span>想要的禮物</span><span>準備的禮物名稱</span><span>金額</span><span>注音線索</span>
+        <p class="setup-note" id="setup-description">建立活動後，把專屬連結傳給 16 位參加者；每人用自己的手機填寫資料，送出後由主辦人開始抽籤。</p>
+        <button class="primary-button" id="create-event" type="button">建立新活動</button>
+        <div class="event-share" id="event-share" hidden>
+          <p>活動代碼：<strong id="event-code"></strong></p>
+          <label class="small-label" for="event-link">分享此連結給參加者</label>
+          <input class="actual-input" id="event-link" readonly>
+          <ul class="name-list" id="submitted-list"></ul>
         </div>
-        <div class="participant-table" id="participant-table"></div>
+        <form class="participant-entry" id="participant-form" hidden>
+          <label class="small-label" for="participant-name">中英文姓名</label>
+          <input class="actual-input" id="participant-name" maxlength="80" placeholder="例如：王小明 / Alex Wang" required autocomplete="name">
+          <label class="small-label" for="wanted-gift-input">想要的禮物</label>
+          <input class="actual-input" id="wanted-gift-input" maxlength="80" required>
+          <label class="small-label" for="gift-name-input">準備的禮物</label>
+          <input class="actual-input" id="gift-name-input" maxlength="80" required>
+          <label class="small-label" for="gift-price-input">金額（NT$799 以下）</label>
+          <input class="actual-input" id="gift-price-input" type="number" min="0" max="799" step="1" required>
+          <label class="small-label" for="gift-clue-input">注音首字（自動產生，可手動修正）</label>
+          <input class="actual-input" id="gift-clue-input" maxlength="50" required>
+          <button class="primary-button" type="submit">送出我的資料</button>
+        </form>
         <p class="status" id="setup-status" role="status"></p>
-        <button class="primary-button" id="start-draw" type="button" disabled>完成資料並開始抽籤</button>
+        <button class="primary-button" id="start-draw" type="button" hidden disabled>16 人到齊，開始抽籤</button>
       </section>
-      <p class="footnote">配對只在本次瀏覽器記憶體中保存，不會送到伺服器；但活動畫面隱藏不等於加密，主辦人或能檢查此瀏覽器的人仍可能看到配對。重新整理或關閉頁面會清除活動資料。</p>
+      <p class="footnote">參加者資料會送到活動伺服器保存；配對由伺服器保管，不會在活動清單公開。請只分享活動連結給受邀者。</p>
     </section>
 
     <section id="draw-page" hidden>
@@ -252,9 +271,7 @@
 
   <script>
     const colors = ['#dcebe3', '#f9e4d8', '#e7e5f4', '#f6edce', '#dcecf0', '#f4dfe3', '#e8ead7', '#f5e1c8'];
-    const participants = Array.from({ length: 16 }, (_, id) => ({
-      id, name: '', wanted: '', gift: '', price: '', clue: '', drawn: false, collected: false, actual: ''
-    }));
+    let participants = [];
     const zhuyinInitials = {
       '無':'ㄨ','線':'ㄒ','藍':'ㄌ','牙':'ㄧ','耳':'ㄦ','機':'ㄐ','保':'ㄅ','溫':'ㄨ','杯':'ㄅ',
       '咖':'ㄎ','啡':'ㄈ','禮':'ㄌ','盒':'ㄏ','茶':'ㄔ','隨':'ㄙ','行':'ㄒ','音':'ㄧ','箱':'ㄒ',
@@ -297,75 +314,95 @@
     let rotation = 0;
     let spinning = false;
     let activePkId = null;
-    let assignments = null;
+    let eventCode = new URLSearchParams(location.search).get('event')?.toUpperCase() || '';
+    let adminToken = '';
+    let eventState = null;
+    let currentGuess = '';
     const byId = id => document.getElementById(id);
     const makeClue = value => [...value].map(char => /\p{Script=Han}/u.test(char) ? (zhuyinInitials[char] || '？') : '').join('');
-    const randomIndex = length => Math.floor(Math.random() * length);
 
-    function renderSetup() {
-      const table = byId('participant-table');
-      participants.forEach(person => {
-        const row = document.createElement('div');
-        row.className = 'participant-row';
-        const number = document.createElement('span');
-        number.className = 'row-number';
-        number.textContent = String(person.id + 1).padStart(2, '0');
-        row.append(number);
-        [
-          ['name', '中英文姓名', '例如：王小明 / Alex Wang'],
-          ['wanted', '想要的禮物', '中文名稱'],
-          ['gift', '準備的禮物名稱', '輸入禮物名稱'],
-          ['price', '禮物金額', '799 元以下'],
-          ['clue', '注音線索', '自動產生，可手動修正']
-        ].forEach(([key, labelText, placeholder]) => {
-          const input = document.createElement('input');
-          input.type = key === 'price' ? 'number' : 'text';
-          input.min = key === 'price' ? '0' : '';
-          input.max = key === 'price' ? '799' : '';
-          input.step = key === 'price' ? '1' : '';
-          input.maxLength = key === 'clue' ? 50 : 80;
-          input.value = person[key];
-          input.placeholder = placeholder;
-          input.setAttribute('aria-label', `${person.id + 1}. ${labelText}`);
-          input.autocomplete = 'off';
-          input.addEventListener('input', () => {
-            person[key] = input.value.trim();
-            if (key === 'gift') {
-              const start = input.selectionStart;
-              person.clue = makeClue(person.gift);
-              const clueInput = row.querySelector('[aria-label$="注音線索"]');
-              clueInput.value = person.clue;
-              input.setSelectionRange(start, start);
-            }
-            updateSetupState();
-          });
-          row.append(input);
-        });
-        table.append(row);
+    async function api(path, options = {}) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (adminToken) headers.Authorization = 'Bearer ' + adminToken;
+      const response = await fetch(`/api${path}`, {
+        ...options,
+        headers: { ...headers, ...options.headers }
       });
-      updateSetupState();
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || '伺服器要求失敗。');
+      return result;
     }
 
-    function setupError() {
-      const complete = participants.every(person => person.name && person.wanted && person.gift && person.price !== '' && person.clue);
-      if (!complete) return '請填妥所有 16 位參加者的資料。';
-      if (new Set(participants.map(person => person.name.toLocaleLowerCase())).size !== 16) return '參加者姓名不可重複。';
-      if (participants.some(person => !Number.isFinite(Number(person.price)) || Number(person.price) < 0 || Number(person.price) > 799)) return '每份禮物金額需為 NT$0–799。';
-      if (participants.some(person => person.clue.includes('？'))) return '注音線索仍有未支援字元「？」；請手動補上正確注音。';
-      return '';
+    function updateEventState(state) {
+      eventState = state;
+      participants = state.participants;
+      byId('setup-count').textContent = `${state.participantCount} / 16 人已提交`;
+      byId('submitted-list').replaceChildren();
+      participants.forEach(person => {
+        const item = document.createElement('li');
+        item.textContent = person.name;
+        byId('submitted-list').append(item);
+      });
+      const ready = state.participantCount === 16 && !state.drawStarted;
+      byId('start-draw').hidden = !adminToken;
+      byId('start-draw').disabled = !adminToken || !ready;
+      if (!eventCode || !adminToken) return;
+      byId('page-nav').hidden = false;
+      byId('event-code').textContent = eventCode;
+      byId('event-link').value = `${location.origin}${location.pathname}?event=${encodeURIComponent(eventCode)}`;
+      byId('event-share').hidden = false;
+      byId('create-event').hidden = true;
+      byId('setup-heading').textContent = '參加者回覆狀態';
+      byId('setup-description').textContent = state.drawStarted
+        ? '抽籤已開始。配對資料由伺服器保管，參加者清單只顯示姓名。'
+        : '把活動連結傳給參加者。每人以自己的手機填寫，16 人到齊後即可開始抽籤。';
+      byId('setup-status').textContent = state.drawStarted
+        ? '抽籤進行中，參加者資料已集中回傳。'
+        : ready ? '16 位參加者都已提交，可以開始抽籤。' : '等待參加者提交資料。';
+      byId('start-draw').textContent = state.drawStarted ? '抽籤已開始' : '16 人到齊，開始抽籤';
     }
 
-    function updateSetupState() {
-      const completeCount = participants.filter(person =>
-        person.name && person.wanted && person.gift &&
-        Number.isFinite(Number(person.price)) && Number(person.price) >= 0 && Number(person.price) <= 799 &&
-        person.clue && !person.clue.includes('？') &&
-        participants.filter(other => other.name.toLocaleLowerCase() === person.name.toLocaleLowerCase()).length === 1
-      ).length;
-      byId('setup-count').textContent = `${completeCount} / 16 位完成`;
-      const error = setupError();
-      byId('start-draw').disabled = Boolean(error);
-      byId('setup-status').textContent = error || '資料完成後即可開始；配對只在此頁面記憶體中保存。';
+    async function refreshEvent() {
+      if (!eventCode) return;
+      const state = await api(`/events/${encodeURIComponent(eventCode)}`);
+      updateEventState(state);
+      return state;
+    }
+
+    async function initializeEvent() {
+      const participantMode = new URLSearchParams(location.search).has('event');
+      if (participantMode) {
+        byId('page-nav').hidden = true;
+        byId('create-event').hidden = true;
+        byId('setup-heading').textContent = '提交你的交換禮物資料';
+        byId('setup-description').textContent = '請填寫自己的姓名、想要的禮物與準備的禮物；送出後主辦人即可在活動中抽籤。';
+        byId('participant-form').hidden = false;
+        byId('setup-status').textContent = '讀取活動資訊中…';
+        try {
+          const state = await refreshEvent();
+          byId('setup-count').textContent = `${state.participantCount} / 16 人已提交`;
+          if (state.drawStarted || state.participantCount >= 16) {
+            byId('participant-form').hidden = true;
+            byId('setup-status').textContent = state.drawStarted ? '此活動已開始抽籤，無法再提交。' : '活動名額已滿。';
+          } else {
+            byId('setup-status').textContent = `已有 ${state.participantCount} / 16 人提交，填妥資料即可送出。`;
+          }
+        } catch (error) {
+          byId('participant-form').hidden = true;
+          byId('setup-status').textContent = error.message;
+        }
+        return;
+      }
+
+      eventCode = localStorage.getItem('giftExchangeEvent') || '';
+      adminToken = localStorage.getItem('giftExchangeAdmin') || '';
+      if (!eventCode || !adminToken) return;
+      try {
+        await refreshEvent();
+        byId('page-nav').hidden = false;
+      } catch (error) {
+        byId('setup-status').textContent = `無法讀取活動：${error.message}`;
+      }
     }
 
     function switchPage(page) {
@@ -376,15 +413,6 @@
       byId('tab-pk').setAttribute('aria-current', page === 'pk' ? 'page' : 'false');
       if (page === 'draw') updateDrawPage();
       if (page === 'pk') updatePkPage();
-    }
-
-    function createAssignments() {
-      const order = participants.map(person => person.id);
-      for (let index = order.length - 1; index > 0; index--) {
-        const other = randomIndex(index + 1);
-        [order[index], order[other]] = [order[other], order[index]];
-      }
-      return Object.fromEntries(order.map((recipientId, index) => [recipientId, order[(index + 1) % order.length]]));
     }
 
     function updateDrawPage() {
@@ -468,117 +496,208 @@
       if (spinning || !waiting.length) return;
       spinning = true;
       drawButton.disabled = true;
-      const selectedIndex = randomIndex(waiting.length);
-      const person = waiting[selectedIndex];
-      const slice = 360 / waiting.length;
-      const target = (360 - (selectedIndex + .5) * slice + 360) % 360;
-      const start = rotation % 360;
-      const distance = ((target - start + 360) % 360) + 360 * (reducedMotion ? 1 : 5);
-      const duration = reducedMotion ? 350 : 4200;
-      const started = performance.now();
-
-      function animate(now) {
-        const progress = Math.min((now - started) / duration, 1);
-        const eased = 1 - Math.pow(1 - progress, 4);
-        rotation = start + distance * eased;
-        wheel.style.transform = `rotate(${rotation}deg)`;
-        if (progress < 1) {
-          requestAnimationFrame(animate);
-          return;
+      api(`/events/${encodeURIComponent(eventCode)}/draw/next`, {
+        method: 'POST',
+        body: '{}'
+      }).then(response => {
+        result = response;
+        const selectedIndex = waiting.findIndex(item => item.id === response.id);
+        const slice = 360 / waiting.length;
+        const target = (360 - (selectedIndex + .5) * slice + 360) % 360;
+        const start = rotation % 360;
+        const distance = ((target - start + 360) % 360) + 360 * (reducedMotion ? 1 : 5);
+        const duration = reducedMotion ? 350 : 4200;
+        const started = performance.now();
+        function serverAnimate(now) {
+          const progress = Math.min((now - started) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 4);
+          rotation = start + distance * eased;
+          wheel.style.transform = `rotate(${rotation}deg)`;
+          if (progress < 1) {
+            requestAnimationFrame(serverAnimate);
+            return;
+          }
+          byId('draw-result').replaceChildren();
+          const winner = document.createElement('strong');
+          winner.textContent = response.name;
+          const clue = document.createElement('span');
+          clue.className = 'clue-display';
+          clue.textContent = response.clue;
+          byId('draw-result').append(winner, clue);
+          spinning = false;
+          participants = response.state.participants;
+          updateDrawPage();
         }
-        person.drawn = true;
-        const giftGiver = participants[assignments[person.id]];
-        byId('draw-result').replaceChildren();
-        const winner = document.createElement('strong');
-        winner.textContent = person.name;
-        const clue = document.createElement('span');
-        clue.className = 'clue-display';
-        clue.textContent = giftGiver.clue;
-        byId('draw-result').append(winner, clue);
+        requestAnimationFrame(serverAnimate);
+      }).catch(error => {
         spinning = false;
-        updateDrawPage();
-      }
-      requestAnimationFrame(animate);
+        drawButton.disabled = false;
+        byId('draw-caption').textContent = error.message;
+      });
     }
 
     function updatePkPage() {
       const remaining = participants.filter(person => !person.collected);
-      const collected = participants.filter(person => person.collected).length;
+      const collected = eventState?.pickupCount || 0;
       byId('pk-progress-text').textContent = `${collected} / 16`;
       byId('progress').setAttribute('aria-valuenow', String(collected));
       byId('progress').firstElementChild.style.width = `${collected / 16 * 100}%`;
       renderNameList(byId('pk-waiting-list'), remaining, false);
-      const drawPhaseComplete = participants.every(person => person.drawn);
-      byId('pk-draw').disabled = remaining.length === 0 || activePkId !== null || !drawPhaseComplete;
+      const drawPhaseComplete = Boolean(eventState?.drawComplete);
+      byId('pk-draw').disabled = remaining.length === 0 || activePkId !== null || !drawPhaseComplete || !adminToken;
       if (!drawPhaseComplete) byId('pk-instructions').textContent = '請先完成第一頁 16 位參加者的禮物抽籤。';
       else if (collected === 16) byId('pk-instructions').textContent = '🎄 全員都已領取禮物，活動完成！';
+      if (eventState?.activePickup && activePkId === null) {
+        const pickup = eventState.activePickup;
+        activePkId = pickup.id;
+        byId('pk-person').textContent = pickup.name;
+        byId('pk-clue').textContent = pickup.clue;
+        byId('guess-form').hidden = false;
+        byId('actual-form').hidden = true;
+      }
     }
 
-    function drawPkRecipient() {
-      const remaining = participants.filter(person => !person.collected);
-      if (!remaining.length || activePkId !== null) return;
-      const person = remaining[randomIndex(remaining.length)];
-      activePkId = person.id;
-      byId('pk-person').textContent = person.name;
-      byId('pk-clue').textContent = participants[assignments[person.id]].clue;
-      byId('guess-form').hidden = false;
-      byId('actual-form').hidden = true;
-      byId('guess-confirmation').hidden = true;
-      byId('pk-reveal').hidden = true;
-      byId('gift-guess').value = '';
-      byId('actual-gift').value = '';
+    async function drawPkRecipient() {
+      if (activePkId !== null) return;
       byId('pk-draw').disabled = true;
-      byId('gift-guess').focus();
+      try {
+        const pickup = await api(`/events/${encodeURIComponent(eventCode)}/pickup/next`, {
+          method: 'POST',
+          body: '{}'
+        });
+        activePkId = pickup.id;
+        byId('pk-person').textContent = pickup.name;
+        byId('pk-clue').textContent = pickup.clue;
+        byId('guess-form').hidden = false;
+        byId('actual-form').hidden = true;
+        byId('guess-confirmation').hidden = true;
+        byId('pk-reveal').hidden = true;
+        byId('gift-guess').value = '';
+        byId('actual-gift').value = '';
+        byId('gift-guess').focus();
+      } catch (error) {
+        byId('pk-instructions').textContent = error.message;
+        byId('pk-draw').disabled = false;
+      }
     }
 
     byId('guess-form').addEventListener('submit', event => {
       event.preventDefault();
       if (activePkId === null) return;
-      const person = participants[activePkId];
-      person.guess = byId('gift-guess').value.trim();
-      if (!person.guess) return;
-      byId('guess-confirmation').textContent = `你的注音猜測：${person.guess}`;
+      currentGuess = byId('gift-guess').value.trim();
+      if (!currentGuess) return;
+      byId('guess-confirmation').textContent = `你的注音猜測：${currentGuess}`;
       byId('guess-confirmation').hidden = false;
       byId('guess-form').hidden = true;
       byId('actual-form').hidden = false;
       byId('actual-gift').focus();
     });
 
-    byId('actual-form').addEventListener('submit', event => {
+    byId('actual-form').addEventListener('submit', async event => {
       event.preventDefault();
       if (activePkId === null) return;
-      const person = participants[activePkId];
-      const giver = participants[assignments[person.id]];
-      person.actual = byId('actual-gift').value.trim();
-      if (!person.actual) return;
-      person.collected = true;
-      byId('guessed-gift').textContent = person.guess;
-      byId('received-gift').textContent = person.actual;
-      byId('giver-name').textContent = giver.name;
-      byId('guess-confirmation').hidden = true;
-      byId('actual-form').hidden = true;
-      byId('pk-reveal').hidden = false;
-      activePkId = null;
-      updatePkPage();
+      const actual = byId('actual-gift').value.trim();
+      if (!currentGuess || !actual) return;
+      try {
+        const result = await api(`/events/${encodeURIComponent(eventCode)}/pickup/reveal`, {
+          method: 'POST',
+          body: JSON.stringify({ guess: currentGuess, actual })
+        });
+        byId('guessed-gift').textContent = result.guess;
+        byId('received-gift').textContent = result.actual;
+        byId('giver-name').textContent = result.giver;
+        byId('guess-confirmation').hidden = true;
+        byId('actual-form').hidden = true;
+        byId('pk-reveal').hidden = false;
+        activePkId = null;
+        updateEventState(result.state);
+        updatePkPage();
+      } catch (error) {
+        byId('pk-instructions').textContent = error.message;
+      }
     });
 
-    byId('start-draw').addEventListener('click', () => {
-      const error = setupError();
-      if (error) {
-        byId('setup-status').textContent = error;
+    byId('create-event').addEventListener('click', async () => {
+      byId('create-event').disabled = true;
+      try {
+        const created = await api('/events', { method: 'POST', body: '{}' });
+        eventCode = created.code;
+        adminToken = created.adminToken;
+        localStorage.setItem('giftExchangeEvent', eventCode);
+        localStorage.setItem('giftExchangeAdmin', adminToken);
+        await refreshEvent();
+      } catch (error) {
+        byId('setup-status').textContent = error.message;
+        byId('create-event').disabled = false;
+      }
+    });
+
+    byId('start-draw').addEventListener('click', async () => {
+      byId('start-draw').disabled = true;
+      try {
+        const state = await api(`/events/${encodeURIComponent(eventCode)}/draw/start`, {
+          method: 'POST',
+          body: '{}'
+        });
+        updateEventState(state);
+        switchPage('draw');
+      } catch (error) {
+        byId('setup-status').textContent = error.message;
+        await refreshEvent();
+      }
+    });
+
+    byId('gift-name-input').addEventListener('input', () => {
+      byId('gift-clue-input').value = makeClue(byId('gift-name-input').value);
+    });
+
+    byId('participant-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const participant = {
+        name: byId('participant-name').value.trim(),
+        wanted: byId('wanted-gift-input').value.trim(),
+        gift: byId('gift-name-input').value.trim(),
+        price: byId('gift-price-input').value,
+        clue: byId('gift-clue-input').value.trim()
+      };
+      if (!participant.name || !participant.wanted || !participant.gift ||
+          !Number.isInteger(Number(participant.price)) || Number(participant.price) < 0 ||
+          Number(participant.price) > 799 || !participant.clue || participant.clue.includes('？')) {
+        byId('setup-status').textContent = '請填妥資料、確認金額不超過 NT$799，並補正注音線索。';
         return;
       }
-      assignments = createAssignments();
-      switchPage('draw');
+      try {
+        const state = await api(`/events/${encodeURIComponent(eventCode)}/participants`, {
+          method: 'POST',
+          body: JSON.stringify(participant)
+        });
+        byId('participant-form').hidden = true;
+        byId('setup-count').textContent = `${state.participantCount} / 16 人已提交`;
+        byId('setup-status').textContent = '資料已成功送出，主辦人會在 16 人到齊後開始抽籤。';
+      } catch (error) {
+        byId('setup-status').textContent = error.message;
+      }
     });
+
     drawButton.addEventListener('click', draw);
     byId('pk-draw').addEventListener('click', drawPkRecipient);
-    byId('tab-setup').addEventListener('click', () => switchPage(assignments ? 'draw' : 'setup'));
-    byId('tab-pk').addEventListener('click', () => switchPage(assignments ? 'pk' : 'setup'));
+    byId('tab-setup').addEventListener('click', () => switchPage(eventState?.drawStarted ? 'draw' : 'setup'));
+    byId('tab-pk').addEventListener('click', () => switchPage(eventState?.drawStarted ? 'pk' : 'setup'));
     window.addEventListener('resize', () => {
       if (!byId('draw-page').hidden) renderWheel();
     });
-    renderSetup();
+    initializeEvent();
+    window.setInterval(async () => {
+      if (!adminToken || !eventCode) return;
+      try {
+        const state = await refreshEvent();
+        if (byId('draw-page').hidden && byId('pk-page').hidden) return;
+        if (!spinning && !byId('draw-page').hidden) updateDrawPage();
+        if (!byId('pk-page').hidden && activePkId === null) updatePkPage();
+      } catch (error) {
+        byId('setup-status').textContent = error.message;
+      }
+    }, 5000);
   </script>
 </body>
 </html>
